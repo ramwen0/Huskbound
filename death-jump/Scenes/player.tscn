@@ -1,0 +1,37 @@
+[gd_scene format=3 uid="uid://ciybsnk51oweu"]
+
+[ext_resource type="Script" uid="uid://brbeb67rublev" path="res://Scripts/Actors/player.gd" id="1_cvnsp"]
+[ext_resource type="Texture2D" uid="uid://d3843f2rnfs6j" path="res://Textures/player.png" id="1_v0iea"]
+[ext_resource type="PackedScene" uid="uid://c01rkk6o8nrks" path="res://Scenes/Utilities/hurtbox.tscn" id="3_6t5aa"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_j7doe"]
+radius = 7.0
+height = 24.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_afpow"]
+size = Vector2(16, 26)
+
+[node name="Player" type="CharacterBody2D" unique_id=85891240 groups=["Player"]]
+motion_mode = 1
+script = ExtResource("1_cvnsp")
+movement_speed = 80
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=736403551]
+texture = ExtResource("1_v0iea")
+hframes = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=22573704]
+position = Vector2(2, 1)
+shape = SubResource("CapsuleShape2D_j7doe")
+
+[node name="Hurtbox" parent="." unique_id=1218527375 instance=ExtResource("3_6t5aa")]
+collision_layer = 2
+collision_mask = 4
+
+[node name="CollisionShape2D" parent="Hurtbox" index="0" unique_id=1906252949]
+position = Vector2(2, 1)
+shape = SubResource("RectangleShape2D_afpow")
+
+[connection signal="hurt" from="Hurtbox" to="." method="_on_hurtbox_hurt"]
+
+[editable path="Hurtbox"]

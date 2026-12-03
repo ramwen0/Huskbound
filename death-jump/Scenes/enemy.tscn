@@ -1,0 +1,47 @@
+[gd_scene format=3 uid="uid://b544k7ou2wliy"]
+
+[ext_resource type="Script" uid="uid://ddm2i3133a3a3" path="res://Scripts/Actors/enemy.gd" id="1_1f0kj"]
+[ext_resource type="Texture2D" uid="uid://cs6kishhykq0" path="res://Textures/enemy.png" id="1_hghv2"]
+[ext_resource type="PackedScene" uid="uid://cvqfasnsc5wo5" path="res://Scenes/Utilities/hitbox.tscn" id="3_afpow"]
+[ext_resource type="PackedScene" uid="uid://c01rkk6o8nrks" path="res://Scenes/Utilities/hurtbox.tscn" id="4_287tu"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_j7doe"]
+radius = 8.0
+height = 24.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_287tu"]
+size = Vector2(18, 26)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_6t5aa"]
+size = Vector2(18, 26)
+
+[node name="Enemy" type="CharacterBody2D" unique_id=1757902088]
+motion_mode = 1
+script = ExtResource("1_1f0kj")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=343008043]
+texture = ExtResource("1_hghv2")
+hframes = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=532615004]
+position = Vector2(1, 3)
+shape = SubResource("CapsuleShape2D_j7doe")
+
+[node name="Hitbox" parent="." unique_id=36662659 instance=ExtResource("3_afpow")]
+collision_layer = 4
+collision_mask = 2
+
+[node name="CollisionShape2D" parent="Hitbox" index="0" unique_id=143446210]
+position = Vector2(1, 3)
+shape = SubResource("RectangleShape2D_287tu")
+
+[node name="Hurtbox" parent="." unique_id=1218527375 instance=ExtResource("4_287tu")]
+collision_layer = 4
+collision_mask = 2
+
+[node name="CollisionShape2D" parent="Hurtbox" index="0" unique_id=1906252949]
+position = Vector2(1, 3)
+shape = SubResource("RectangleShape2D_6t5aa")
+
+[editable path="Hitbox"]
+[editable path="Hurtbox"]
