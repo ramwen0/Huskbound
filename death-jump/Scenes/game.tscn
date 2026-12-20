@@ -1,10 +1,11 @@
 [gd_scene format=3 uid="uid://bgx0q6ifn46g5"]
 
 [ext_resource type="Texture2D" uid="uid://dxiwm0vw08plc" path="res://Textures/background.png" id="1_ebmjs"]
+[ext_resource type="Script" uid="uid://cv4qmaxkxgusa" path="res://Scripts/game.gd" id="1_wrm1d"]
 [ext_resource type="PackedScene" uid="uid://ciybsnk51oweu" path="res://Scenes/player.tscn" id="2_qxrlw"]
-[ext_resource type="PackedScene" uid="uid://b544k7ou2wliy" path="res://Scenes/enemy.tscn" id="3_wrm1d"]
 
 [node name="Game" type="Node2D" unique_id=1713273629]
+script = ExtResource("1_wrm1d")
 
 [node name="Background" type="Sprite2D" parent="." unique_id=1293352736]
 texture_repeat = 2
@@ -14,5 +15,3 @@ region_rect = Rect2(0, 0, 4000, 4000)
 
 [node name="Player" parent="." unique_id=85891240 instance=ExtResource("2_qxrlw")]
 position = Vector2(100, 100)
-
-[node name="Enemy" parent="." unique_id=1757902088 instance=ExtResource("3_wrm1d")]
