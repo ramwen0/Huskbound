@@ -9,6 +9,7 @@ script = ExtResource("1_wrm1d")
 
 [node name="Background" type="Sprite2D" parent="." unique_id=1293352736]
 texture_repeat = 2
+position = Vector2(-4, 24)
 texture = ExtResource("1_ebmjs")
 region_enabled = true
 region_rect = Rect2(0, 0, 4000, 4000)

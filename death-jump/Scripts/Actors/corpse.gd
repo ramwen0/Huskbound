@@ -15,6 +15,7 @@ const HUSK_PULSE_RADIUS := 70.0
 const HUSK_PULSE_DAMAGE := 4.0
 const HUSK_PULSE_INTERVAL := 1.0
 
+
 var killer_type := "grunt"
 var build := {}
 
@@ -25,6 +26,8 @@ var elite: Enemy = null
 var pulse_timer := HUSK_PULSE_INTERVAL
 var pulse_flash := 0.0
 var label: Label
+
+var spawn_timer:Timer
 
 @onready var sprite: Sprite2D = $Sprite2D
 
@@ -86,7 +89,8 @@ func _rise() -> void:
 	sprite.visible = false
 	sprite.position = Vector2.ZERO
 	elite = ENEMY_SCENE.instantiate() as Enemy
-	elite.configure(killer_type, true, souls_eaten)
+	var player := get_tree().get_first_node_in_group("Player") as Player
+	elite.configure(killer_type, true, souls_eaten, player.get_level())
 	elite.position = position
 	elite.died.connect(_on_elite_died)
 	get_parent().add_child(elite)

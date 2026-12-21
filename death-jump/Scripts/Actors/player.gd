@@ -25,8 +25,7 @@ const BASE_BUILD := {"level": 0, "damage": 6.0, "cooldown": 0.9, "range": 120.0}
 var build = BASE_BUILD.duplicate()
 var kills := 0
 var attack_timer := 0.0
-var flash_time := 0.0
-var flash_taget := Vector2.ZERO
+const HIT_RADIUS = 14.0
 
 func _ready() -> void:
 	hp = max_hp
@@ -43,10 +42,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		modulate.a = 1.0
 	movement()
-	_auto_attack(delta)
-	if flash_time > 0.0:
-		flash_time -= delta
-		queue_redraw()
+	_handle_shooting(delta)
 
 func movement() -> void:
 	var input = Input.get_vector("left", "right", "up", "down")
@@ -89,36 +85,47 @@ func restore_build(restored: Dictionary) -> void:
 		build = restored.duplicate()
 	build_is_stripped = false
 
-func _auto_attack(delta: float) -> void:
-	attack_timer -= delta
-	if attack_timer > 0.0:
+func _handle_shooting(delta: float) -> void:
+	attack_timer = maxf(attack_timer - delta, 0.0)
+	if attack_timer > 0.0 or not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		return
-	var target := _nearest_enemy(build["range"])
-	if target == null:
-		return
-	target.take_damage(build["damage"])
-	flash_taget = target.global_position
-	flash_time = 0.08
 	attack_timer = build["cooldown"]
+	var dir := global_position.direction_to(get_global_mouse_position())
+	var shot_range:float = build["range"]
+	var end := global_position + dir * shot_range
+	var target := _first_enemy_on_ray(dir, shot_range)
+	if target != null:
+		target.take_damage(build["damage"])
+		end = target.global_position
+	_spawn_trace(global_position + dir * 10.0, end, target != null)
 
-func _nearest_enemy(max_range: float) -> Enemy:
+func _spawn_trace(from:Vector2, to:Vector2, hit:bool) -> void:
+	var trace := ShotTrace.new()
+	trace.from_pos = from
+	trace.to_pos = to
+	trace.hit = hit
+	get_parent().add_child(trace)
+
+func _first_enemy_on_ray(dir:Vector2, max_range: float) -> Enemy:
 	var best: Enemy = null
-	var best_dist := max_range
+	var best_along := max_range
 	for e: Enemy in get_tree().get_nodes_in_group("Enemy"):
-		var d := global_position.distance_to(e.global_position)
-		if d <= best_dist:
-			best_dist = d
+		var to_enemy := e.global_position - global_position
+		var along := to_enemy.dot(dir)
+		if along < 0.0 or along > best_along:
+			continue
+		if absf(dir.cross(to_enemy)) <= HIT_RADIUS * e.scale.x:
+			best_along = along
 			best = e
 	return best
-
-func _draw() -> void:
-	if flash_time > 0.0:
-		draw_line(Vector2.ZERO, to_local(flash_taget), Color(1.0, 0.9, 0.3), 2.0)
 
 func register_kill() -> void:
 	kills += 1
 	if kills % kills_per_level == 0:
 		_level_up()
+
+func get_level() -> int:
+	return floori(float(kills) / kills_per_level)
 
 func _level_up() -> void:
 	build["level"] += 1

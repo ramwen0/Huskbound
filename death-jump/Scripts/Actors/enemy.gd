@@ -8,9 +8,12 @@ const TYPES := {
 	"grunt": {"speed": 22.0, "hp": 12.0, "damage": 5, "tint": Color(1.0, 1.0, 1.0)},
 	"charger": {"speed": 45.0, "hp": 7.0, "damage": 8, "tint": Color(1.0, 0.55, 0.4)}
 }
-
 const ELITE_HP_MULT := 8.0
 const ELITE_SOUL_POWER := 0.2
+const LEVEL_HP_SCALE := 0.12
+const LEVEL_DMG_SCALE := 0.06
+const LEVEL_SPEED_SCALE := 0.02
+const MAX_SPEED := 75
 
 @export_range(1, 100)  var movement_speed = 20
 @export var enemy_type := "grunt"
@@ -24,26 +27,28 @@ var dead := false
 var base_tint := Color.WHITE
 var target: Node2D = null
 var retarget_timer := 0.0
+var level := 0
 
 @onready var player:Player = get_tree().get_first_node_in_group("Player")
 @onready var hitbox: Hitbox = $Hitbox
 @onready var sprite:Sprite2D = $Sprite2D
 
-func configure(type:String, elite := false, souls_eaten := 0) -> void:
+func configure(type:String, elite := false, souls_eaten := 0, player_level := 0) -> void:
 	enemy_type = type
 	is_elite = elite
 	souls = souls_eaten
+	level = player_level
 
 func _ready() -> void:
 	var stats: Dictionary = TYPES.get(enemy_type, TYPES["grunt"])
-	movement_speed = stats["speed"]
-	hp = stats["hp"]
-	damage = stats["damage"]
+	movement_speed = minf(stats["speed"] * (1.0 + LEVEL_SPEED_SCALE * level), MAX_SPEED)
+	hp = stats["hp"] * (1.0 + LEVEL_HP_SCALE * level)
+	damage = roundi(stats["damage"] * (1.0 + LEVEL_DMG_SCALE * level))
 	base_tint = stats["tint"]
 	if is_elite:
 		var power := 1.0 + ELITE_SOUL_POWER * souls
 		hp *= ELITE_HP_MULT * power
-		movement_speed = minf(movement_speed * 1.15, 70.0)
+		movement_speed = minf(movement_speed * 1.15, MAX_SPEED)
 		damage = int(damage * 1.5)
 		scale = Vector2.ONE * 1.8
 		base_tint = base_tint.darkened(0.35)
