@@ -39,9 +39,9 @@ func _process(delta: float) -> void:
 		return
 	time_alive += delta
 	var build:Dictionary = player.build
-	info_label.text = "HP %d/%d   Time %ds\nBuild lv%d  dmg %.0f  cd %.2fs  range %.0f" % [
+	info_label.text = "HP %d/%d   Time %ds\nBuild lv%d  dmg %.0f" % [
 		maxf(player.hp, 0.0), player.max_hp, time_alive,
-		build["level"], build["damage"], build["cooldown"], build["range"]]
+		build["level"], build["damage"]]
 
 func _spawn_position() -> Vector2:
 	var angle := randf() * TAU
