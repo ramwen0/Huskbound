@@ -16,6 +16,7 @@ const HUSK_EMPTY_COLOR := Color(0.15, 0.15, 0.2, 0.7)
 @export var no_spawn_cone := 60.0
 @export var max_enemies := 60
 @export var charger_chance := 0.3
+@export var archer_chance := 0.2
 
 var respawns_left := 0
 var husks: Array[Corpse] = []
@@ -29,7 +30,7 @@ var message_label: Label
 @onready var background: Sprite2D = $Background
 var hp_bar:ProgressBar
 var hp_label:Label
-var huskIcons:Array[TextureRect] = []
+var husk_icons:Array[TextureRect] = []
 
 func _ready() -> void:
 	respawns_left = starting_respawns
@@ -42,17 +43,14 @@ func _ready() -> void:
 	add_child(spawn_timer)
 
 func _process(delta: float) -> void:
+	_update_hud(delta)
 	if game_over:
 		if Input.is_key_pressed(KEY_R):
 			get_tree().reload_current_scene()
+		elif Input.is_key_pressed(KEY_ESCAPE):
+			get_tree().change_scene_to_file("res://Scenes/title.tscn")
 		return
 	time_alive += delta
-	var build: Dictionary = player.build
-	var held := "   [BUILD HELD BY A CORPSE]" if player.build_is_stripped else ""
-	info_label.text = "HP %d/%d   Respawns %d   Husks %d/%d   Time %ds\nBuild lv%d  dmg %.0f  cd %.2fs  range %.0f%s\nPlayer level %d" % [
-		maxf(player.hp, 0.0), player.max_hp, respawns_left, husks.size(), max_husks, time_alive,
-		build["level"], build["damage"], build["cooldown"], build["range"], held,
-		player.get_level()]
 
 func _spawn_position() -> Vector2:
 	var angle := randf() * TAU
@@ -68,7 +66,13 @@ func _spawn_enemy() -> void:
 	if game_over or get_tree().get_nodes_in_group("Enemy").size() >= max_enemies:
 		return
 	var enemy := ENEMY_SCENE.instantiate() as Enemy
-	enemy.configure("charger" if randf() < charger_chance else "grunt", false, 0, player.get_level())
+	var roll := randf()
+	var type := "grunt"
+	if roll < charger_chance:
+		type = "charger"
+	elif roll < charger_chance + archer_chance:
+		type = "archer"
+	enemy.configure(type, false, 0, player.get_level())
 	enemy.position = _spawn_position()
 	enemy.died.connect(_on_enemy_died)
 	add_child(enemy)
@@ -119,11 +123,79 @@ func _flash_message(text: String) -> void:
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	
+	var box := VBoxContainer.new()
+	box.position = Vector2(12,8)
+	box.add_theme_constant_override("separation", 6)
+	layer.add_child(box)
+	
+	hp_bar = ProgressBar.new()
+	hp_bar.custom_minimum_size = Vector2(240,24)
+	hp_bar.show_percentage = false
+	hp_bar.max_value = player.max_hp
+	hp_bar.value = player.max_hp
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.85, 0.15, 0.2)
+	fill.set_corner_radius_all(4)
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.1, 0.1, 0.12, 0.85)
+	back.set_corner_radius_all(4)
+	hp_bar.add_theme_stylebox_override("fill", fill)
+	hp_bar.add_theme_stylebox_override("background", back)
+	box.add_child(hp_bar)
+	
+	hp_label = Label.new()
+	hp_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hp_bar.add_child(hp_label)
+	
+	var husk_row := HBoxContainer.new()
+	husk_row.add_theme_constant_override("separation", 4)
+	box.add_child(husk_row)
+	for i in max_husks:
+		var icon := _make_husk_icon()
+		husk_row.add_child(icon)
+		husk_icons.append(icon)
+	
 	info_label = Label.new()
-	info_label.position = Vector2(12, 8)
-	layer.add_child(info_label)
+	box.add_child(info_label)
 	message_label = Label.new()
-	message_label.position = Vector2(12, 90)
+	message_label.position = Vector2(12, 190)
 	message_label.add_theme_font_size_override("font_size", 28)
 	message_label.modulate.a = 0.0
 	layer.add_child(message_label)
+
+func _update_hud(delta:float) -> void:
+	var hp := maxf(player.hp, 0.0)
+	hp_bar.value = lerpf(hp_bar.value, hp, minf(12.0 * delta, 1.0))
+	hp_label.text = "%d / %d" % [hp, player.max_hp]
+	_update_husk_icons()
+	var build:Dictionary = player.build
+	info_label.text = "Time %ds\nBuild lv%d  dmg %.0f\nPlayer level %d" % [
+		time_alive,
+		build["level"], build["damage"],
+		player.get_level()]
+
+func _make_husk_icon() -> TextureRect:
+	var atlas := AtlasTexture.new()
+	atlas.atlas = PLAYER_TEXTURE
+	var frame_width := PLAYER_TEXTURE.get_width() / 2.0
+	atlas.region = Rect2(frame_width, 0.0, frame_width, PLAYER_TEXTURE.get_height())
+	var icon := TextureRect.new()
+	icon.texture = atlas
+	icon.custom_minimum_size = Vector2(36,36)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	return icon
+
+func _update_husk_icons() -> void:
+	for i in husk_icons.size():
+		var icon := husk_icons[i]
+		if i < husks.size():
+			icon.modulate = HUSK_COLOR
+			if i == 0 and husks.size() >= max_husks:
+				icon.modulate.a = 0.7 + 0.3 * sin(Time.get_ticks_msec() / 150.0)
+		else:
+			icon.modulate = HUSK_EMPTY_COLOR

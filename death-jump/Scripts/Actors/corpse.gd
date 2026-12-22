@@ -71,7 +71,7 @@ func _update_visuals() -> void:
 			label.text = ""
 		State.HUSK:
 			sprite.modulate = Color(0.55, 0.4, 0.7)
-			label.text = "husk"
+			label.text = ""
 
 func _feed() -> void:
 	for e: Enemy in get_tree().get_nodes_in_group("Enemy"):

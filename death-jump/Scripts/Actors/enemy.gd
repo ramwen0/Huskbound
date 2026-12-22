@@ -6,11 +6,12 @@ signal died(enemy)
 
 const TYPES := {
 	"grunt": {"speed": 22.0, "hp": 12.0, "damage": 5, "tint": Color(1.0, 1.0, 1.0)},
-	"charger": {"speed": 45.0, "hp": 7.0, "damage": 8, "tint": Color(1.0, 0.55, 0.4)}
+	"charger": {"speed": 45.0, "hp": 7.0, "damage": 8, "tint": Color(1.0, 0.55, 0.4)},
+	"archer": {"speed": 20.0, "hp": 6.0, "damage": 6, "tint": Color(0.5, 0.7, 1.0), "ranged": true, "range": 230.0, "fire_interval": 2.2}
 }
 const ELITE_HP_MULT := 8.0
 const ELITE_SOUL_POWER := 0.2
-const LEVEL_HP_SCALE := 0.12
+const LEVEL_HP_SCALE := 0.18
 const LEVEL_DMG_SCALE := 0.06
 const LEVEL_SPEED_SCALE := 0.02
 const MAX_SPEED := 75
@@ -28,6 +29,10 @@ var base_tint := Color.WHITE
 var target: Node2D = null
 var retarget_timer := 0.0
 var level := 0
+var ranged := false
+var attack_range := 0.0
+var fire_interval := 2.0
+var fire_timer := 0.0
 
 @onready var player:Player = get_tree().get_first_node_in_group("Player")
 @onready var hitbox: Hitbox = $Hitbox
@@ -45,6 +50,10 @@ func _ready() -> void:
 	hp = stats["hp"] * (1.0 + LEVEL_HP_SCALE * level)
 	damage = roundi(stats["damage"] * (1.0 + LEVEL_DMG_SCALE * level))
 	base_tint = stats["tint"]
+	ranged = stats.get("ranged", false)
+	attack_range = stats.get("range", 0.0)
+	fire_interval = stats.get("fire_interval", 2.0)
+	fire_timer = randf_range(0.5, fire_interval)
 	if is_elite:
 		var power := 1.0 + ELITE_SOUL_POWER * souls
 		hp *= ELITE_HP_MULT * power
@@ -65,11 +74,30 @@ func _physics_process(delta: float) -> void:
 	if retarget_timer <= 0.0 or not is_instance_valid(target):
 		target = _pick_target()
 		retarget_timer = 0.25
-	if target == null or global_position.distance_to(target.global_position) < 6.0:
+	var dist := INF
+	if target != null:
+		dist = global_position.distance_to(target.global_position)
+	if ranged and target == player and dist <= attack_range:
+		velocity = Vector2.ZERO
+		fire_timer -= delta
+		if fire_timer <= 0.0:
+			fire_timer = fire_interval
+			_shoot()
+	elif target == null or dist < 6.0:
 		velocity = Vector2.ZERO
 	else:
 		velocity = global_position.direction_to(target.global_position) * movement_speed
 	move_and_slide()
+
+func _shoot() -> void:
+	var proj := Projectile.new()
+	proj.position = global_position
+	proj.direction = global_position.direction_to(player.global_position)
+	proj.damage = damage
+	proj.enemy_type = enemy_type
+	proj.collision_layer = hitbox.collision_layer
+	proj.collision_mask = hitbox.collision_mask
+	get_parent().add_child(proj)
 
 func _pick_target() -> Node2D:
 	var best:Node2D = null
