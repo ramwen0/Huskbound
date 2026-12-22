@@ -24,6 +24,10 @@ window/stretch/aspect="expand"
 
 Player=""
 
+[gui]
+
+theme/custom_font="uid://r7h4nd6v5ydu"
+
 [input]
 
 left={

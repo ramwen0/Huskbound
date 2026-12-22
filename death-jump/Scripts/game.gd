@@ -41,6 +41,9 @@ func _ready() -> void:
 	spawn_timer.autostart = true
 	spawn_timer.timeout.connect(_spawn_enemy)
 	add_child(spawn_timer)
+	var pause_menu := PauseMenu.new()
+	pause_menu.game = self
+	add_child(pause_menu)
 
 func _process(delta: float) -> void:
 	_update_hud(delta)
@@ -94,7 +97,7 @@ func _on_player_died(death_position: Vector2, killer_type: String, carried_build
 		_end_game()
 		return
 	respawns_left -= 1
-	await get_tree().create_timer(player.respawn_delay).timeout
+	await get_tree().create_timer(player.respawn_delay, false).timeout
 	if game_over:
 		return
 	player.respawn(death_position + Vector2.RIGHT.rotated(randf() * TAU) * player.respawn_distance)
@@ -165,6 +168,9 @@ func _build_hud() -> void:
 	message_label.add_theme_font_size_override("font_size", 28)
 	message_label.modulate.a = 0.0
 	layer.add_child(message_label)
+	var crosshair := Crosshair.new()
+	crosshair.player = player
+	layer.add_child(crosshair)
 
 func _update_hud(delta:float) -> void:
 	var hp := maxf(player.hp, 0.0)
